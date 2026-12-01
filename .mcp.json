@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "opspilot": {
+      "command": "/Users/madhurbhinda/projects/opspilot/.venv/bin/python",
+      "args": [
+        "services/opspilot_mcp/server.py"
+      ]
+    }
+  }
+}
