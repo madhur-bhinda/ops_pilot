@@ -262,12 +262,10 @@ def get_order(order_id: str) -> str:
     """Low-level order lookup."""
     return json.dumps(fetch_order(order_id))
 
-
 @mcp.tool()
 def get_payment(order_id: str) -> str:
     """Low-level payment lookup."""
     return json.dumps(fetch_payment(order_id))
-
 
 @mcp.tool()
 def get_service_health(service_name: str) -> str:
@@ -275,7 +273,6 @@ def get_service_health(service_name: str) -> str:
     return json.dumps(
         fetch_service_health(service_name)
     )
-
 
 @mcp.tool()
 def search_logs(order_id: str) -> str:
