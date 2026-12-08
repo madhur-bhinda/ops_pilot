@@ -1,10 +1,14 @@
+import logging
 import os
 import json
+from typing import Any
 from unittest import result
 import httpx
 
 from mcp.server import MCPServer
 from pathlib import Path
+from mcp.server.mcpserver.exceptions import ToolError
+
 
 ORDER_SERVICE_URL = os.getenv(
     "ORDER_SERVICE_URL",
@@ -108,18 +112,21 @@ def fetch_order(order_id: str) -> dict:
         response.raise_for_status()
         return response.json()
 
+    except httpx.TimeoutException as exc:
+        raise ToolError(f'Order service request timed out') from exc
     except httpx.RequestError as exc:
-        return {
-            "status": "UNREACHABLE",
-            "error": str(exc),
-        }
-
+        raise ToolError(f'Order service is unreachable') from exc
     except httpx.HTTPStatusError as exc:
-        return {
-            "status": "ERROR",
-            "http_status": exc.response.status_code,
-        }
+        if exc.response.status_code == 404:
+            raise ToolError(
+                f"Order not found: {order_id}"
+            ) from exc
 
+        raise ToolError(
+            f"Order Service returned HTTP "
+            f"{exc.response.status_code}"
+        ) from exc
+        
 def fetch_payment(order_id: str) -> dict:
     try:
         response = httpx.get(
@@ -258,31 +265,27 @@ def fetch_trace_for_order(order_id: str) -> dict:
     }
 
 @mcp.tool()
-def get_order(order_id: str) -> str:
+def get_order(order_id: str) ->dict[str, Any]:
     """Low-level order lookup."""
-    return json.dumps(fetch_order(order_id))
+    return fetch_order(order_id)
 
 @mcp.tool()
-def get_payment(order_id: str) -> str:
+def get_payment(order_id: str) -> dict[str, Any]:
     """Low-level payment lookup."""
-    return json.dumps(fetch_payment(order_id))
+    return fetch_payment(order_id)
 
 @mcp.tool()
-def get_service_health(service_name: str) -> str:
+def get_service_health(service_name: str) -> dict[str, Any]:
     """Check service health."""
-    return json.dumps(
-        fetch_service_health(service_name)
-    )
+    return fetch_service_health(service_name)
 
 @mcp.tool()
-def search_logs(order_id: str) -> str:
+def search_logs(order_id: str) -> dict:
     """Search service logs associated with an order."""
-    return json.dumps(
-        fetch_logs_for_order(order_id)
-    )
+    return fetch_logs_for_order(order_id)
 
 @mcp.tool()
-def investigate_order(order_id: str) -> str:
+def investigate_order(order_id: str) -> dict:
     """
     Primary OpsPilot tool for diagnosing failed or stuck orders.
     """
