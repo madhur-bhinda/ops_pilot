@@ -42,6 +42,9 @@ done
 echo "Starting infrastructure..."
 docker compose up -d --wait
 
+echo "Initializing database schema..."
+"$PYTHON" -m scripts.init_db
+
 echo "Starting Payment Service..."
 nohup "$PYTHON" -m uvicorn \
     services.payment_service.app.main:app \

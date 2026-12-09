@@ -1,11 +1,22 @@
+
 ## Local Development
 
 ### Prerequisites
 
-- Python virtual environment (`.venv`) with application dependencies installed
+- Python 3.12
+- uv (Python dependency and environment manager)
 - Docker and Docker Compose
 - Make
 - curl and lsof
+
+### Install Dependencies
+
+```bash
+uv sync --locked
+```
+
+This creates the `.venv` virtual environment and installs
+the exact dependency versions specified in `uv.lock`.
 
 ### Start OpsPilot
 
@@ -13,45 +24,53 @@
 make up
 ```
 
-The startup script initializes PostgreSQL, Payment Service and Order Service in dependency order and waits for their health checks.
+The startup script performs the following steps:
 
-### Developer Commands
+1. Checks for port conflicts.
+2. Starts PostgreSQL and waits for it to become healthy.
+3. Initializes missing database tables.
+4. Starts the Payment Service on port 8001.
+5. Starts the Order Service on port 8000.
+6. Verifies service health before reporting readiness.
 
-| Command | Description |
-|---|---|
-| `make up` | Start the ecosystem |
-| `make down` | Gracefully stop the ecosystem |
-| `make ps` | Inspect service status |
-| `make logs` | Stream application logs |
-| `make infra` | Start PostgreSQL independently |
-| `make order` | Run Order Service in development mode |
-| `make payment` | Run Payment Service in development mode |
-| `make agent ORDER_ID=...` | Execute MCP order lookup |
+### Check Service Status
 
-### Service Endpoints
+```bash
+make ps
+```
 
-| Service | Endpoint |
-|---|---|
-| Order Service | http://localhost:8000 |
-| Payment Service | http://localhost:8001 |
-| PostgreSQL | localhost:5432 |
+### View Application Logs
 
-### Operational Features
+```bash
+make logs
+```
 
-- Dependency-ordered startup
-- PostgreSQL health checks
-- Application HTTP health checks
-- Port conflict detection
-- PID tracking
-- Graceful shutdown
-- Application log files
-- Persistent database storage
-- Dynamic MCP tool arguments
+### Stop OpsPilot
 
-### Current Limitations
+```bash
+make down
+```
 
-- Application health checks verify liveness, not dependency readiness.
-- Failed startup requires manual cleanup using `make down`.
-- Python services currently run locally rather than in containers.
-- Integration tests are currently manual.
-- Application dependencies must be installed separately.
+Stopping OpsPilot preserves existing PostgreSQL data.
+
+### Reset Local Database
+
+**Warning:** This permanently deletes all local database records.
+
+```bash
+make down
+docker compose down -v
+make up
+```
+
+The startup script automatically recreates the required
+database tables.
+
+### Database Schema Management
+
+Database initialization currently uses SQLAlchemy's
+`metadata.create_all()`.
+
+This creates missing tables without modifying existing
+tables or deleting data. Schema migrations using Alembic
+are planned for a future release.
