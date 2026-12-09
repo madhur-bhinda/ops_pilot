@@ -11,6 +11,7 @@ from .models import CreatePaymentRequest
 from .payment_service import PaymentService
 from .repository import PostgresPaymentRepository
 from opentelemetry import trace
+from services.common.metrics import configure_metrics
 
 logger = configure_logging(
     "payment_service",
@@ -18,6 +19,7 @@ logger = configure_logging(
 )
 
 app = FastAPI(title="Payment Service")
+configure_metrics(app)
 
 configure_telemetry(
     app,

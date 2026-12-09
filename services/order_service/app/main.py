@@ -10,6 +10,8 @@ from .order_service import OrderService
 from .payment_client import PaymentClient
 from .repository import PostgresOrderRepository
 import os
+from services.common.metrics import configure_metrics
+
 
 logger = configure_logging(
     "order_service",
@@ -22,6 +24,7 @@ PAYMENT_SERVICE_URL = os.getenv(
 )
 
 app = FastAPI(title="Order Service")
+configure_metrics(app)
 
 configure_telemetry(
     app,
