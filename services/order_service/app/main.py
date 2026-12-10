@@ -1,4 +1,6 @@
 from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from services.common.logging_config import configure_logging
@@ -11,7 +13,7 @@ from .payment_client import PaymentClient
 from .repository import PostgresOrderRepository
 import os
 from services.common.metrics import configure_metrics
-
+from services.common.readiness import check_database
 
 logger = configure_logging(
     "order_service",
@@ -37,6 +39,15 @@ configure_telemetry(
 def health():
     return {"status": "healthy"}
 
+@app.get("/ready")
+def ready(db: Session = Depends(get_db)):
+    try:
+        # Perform a simple database check
+        db.execute(text("SELECT 1"))
+        return {"status": "ready"}
+    except SQLAlchemyError as e:
+        logger.error(f"Error occurred while checking readiness: {e}")
+        raise HTTPException(status_code=503, detail="Service not ready") from e
 
 @app.post("/orders")
 def create_order(

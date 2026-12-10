@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from services.common.logging_config import configure_logging
+from services.common.readiness import check_database
 from services.common.telemetry import configure_telemetry
 
 from .database import get_db
@@ -31,6 +32,11 @@ configure_telemetry(
 def health():
     return {"status": "healthy"}
 
+@app.get("/ready")
+def ready(db: Session = Depends(get_db)):
+    if check_database(db):
+        return {"status": "ready"}
+    raise HTTPException(status_code=503, detail="Service not ready")
 
 @app.post("/payments")
 def create_payment(

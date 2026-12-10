@@ -36,6 +36,16 @@ services:
       - "--storage.tsdb.path=/prometheus"
       - "--storage.tsdb.retention.time=7d"
 
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: opspilot-grafana
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    volumes:
+      - grafana_data:/var/lib/grafana
 volumes:
   postgres_data:
   prometheus_data:
+  grafana_data:

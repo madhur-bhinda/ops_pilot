@@ -32,7 +32,7 @@ def configure_metrics(app: FastAPI) -> None:
     @app.middleware("http")
     async def metrics_middleware(request: Request, call_next):
 
-        if request.url.path in ("/metrics", "/health"):
+        if request.url.path in ("/metrics", "/health", "/ready"):
             return await call_next(request)
 
         REQUESTS_IN_PROGRESS.inc()
