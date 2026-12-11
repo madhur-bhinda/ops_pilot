@@ -13,6 +13,10 @@ from .payment_service import PaymentService
 from .repository import PostgresPaymentRepository
 from opentelemetry import trace
 from services.common.metrics import configure_metrics
+from fastapi import Request
+from fastapi.responses import JSONResponse
+from .exceptions import PaymentConflictError
+from fastapi import Request, status
 
 logger = configure_logging(
     "payment_service",
@@ -27,6 +31,18 @@ configure_telemetry(
     "payment-service",
 )
 
+@app.exception_handler(PaymentConflictError)
+async def payment_conflict_handler(
+    request: Request,
+    exc: PaymentConflictError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={
+            "error": "PAYMENT_CONFLICT",
+            "message": "A payment already exists with a different amount.",
+        },
+    )
 
 @app.get("/health")
 def health():

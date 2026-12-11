@@ -3,7 +3,9 @@ from abc import ABC, abstractmethod
 from services.order_service.app.db_models import PaymentEntity
 
 from .models import Payment, PaymentStatus
-
+from sqlalchemy.exc import IntegrityError
+from psycopg.errors import UniqueViolation
+from .exceptions import DuplicatePaymentError
 
 class PaymentRepository(ABC):
 
@@ -66,10 +68,20 @@ class PostgresPaymentRepository(PaymentRepository):
         try:
             self.session.add(entity)
             self.session.commit()
+            return payment
+        except IntegrityError as exc:
+            self.session.rollback()
+            if (
+                isinstance(exc.orig, UniqueViolation)
+                and exc.orig.diag.constraint_name == "uq_payments_order_id"
+            ):
+                raise DuplicatePaymentError(
+                    f"Payment already exists for order_id={payment.order_id}"
+                ) from exc
+            raise
         except Exception:
             self.session.rollback()
             raise
-        return payment
 
     def get_by_id(self, payment_id: str) -> Payment | None:
         entity = self.session.get(PaymentEntity, payment_id)
@@ -119,3 +131,16 @@ class PostgresPaymentRepository(PaymentRepository):
             amount=entity.amount,
             status=PaymentStatus(entity.status),
         )
+
+from threading import Barrier
+
+class ConcurrentPaymentRepository(PostgresPaymentRepository):
+
+    def __init__(self, session, barrier):
+        super().__init__(session)
+        self.barrier = barrier
+
+    def get_by_order_id(self, order_id):
+        existing = super().get_by_order_id(order_id)
+        self.barrier.wait(timeout=5)
+        return existing
